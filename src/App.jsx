@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import { IDS } from "./lib/registry.js";
 import { SLOT_MS, slotOf, pieceForSkipping } from "./lib/schedule.js";
 import { createHub } from "./lib/data.js";
@@ -127,9 +127,9 @@ const Frame = styled.iframe`
   pointer-events: none;
 `;
 
-// What is on screen when no piece is: the bare readouts. Seen at start-up
-// until the first piece has drawn, and for as long as it takes if every piece
-// fails. It sits above a piece that is still loading and below the one showing.
+// What is on screen when no piece is: the bare readouts. Seen when the piece
+// showing fails until another is up, and for as long as it takes if every piece
+// fails (at start-up a spinner shows instead, see Loading). It sits above a piece that is still loading and below the one showing.
 const Plain = styled.div`
   position: absolute;
   inset: 0;
@@ -160,6 +160,33 @@ const Plain = styled.div`
     font-size: 54px;
     font-weight: 500;
     color: #cfcdc6;
+  }
+`;
+
+// At start-up, until the first piece has drawn: just a spinner, not the plain
+// clock. If nothing has drawn after GIVE_UP_MS the plain clock shows instead, so
+// a display on which no piece will run still tells the time.
+const GIVE_UP_MS = 30 * 1000;
+const spin = keyframes`
+  to { transform: rotate(360deg); }
+`;
+const Loading = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &::after {
+    content: "";
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 8px solid rgba(242, 241, 236, 0.15);
+    border-top-color: rgba(242, 241, 236, 0.75);
+    animation: ${spin} 1s linear infinite;
   }
 `;
 
@@ -536,26 +563,39 @@ function App() {
   const wx = data?.weather && Math.abs(now - data.weather.at) < 3 * 3600 * 1000 ? data.weather.current : null;
 
   const { shown, pending, stats } = view;
+  // Spinner until the first piece is up (or GIVE_UP_MS passes); the plain clock after that.
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (shown) setStarted(true);
+  }, [shown]);
+  useEffect(() => {
+    const id = setTimeout(() => setStarted(true), GIVE_UP_MS);
+    return () => clearTimeout(id);
+  }, []);
   const frames = [shown, pending].filter(Boolean);
   const toNext = SLOT_MS - (((now % SLOT_MS) + SLOT_MS) % SLOT_MS);
 
   return (
     <Viewport>
       <Stage $scale={scale}>
-        <Plain>
-          <b>
-            {z.hour % 12 || 12}:{String(z.minute).padStart(2, "0")}
-            <small>{z.hour < 12 ? "AM" : "PM"}</small>
-          </b>
-          <span>
-            {WEEKDAYS[z.weekday]}, {MONTHS[z.month - 1]} {z.day}
-          </span>
-          {wx && (
+        {started ? (
+          <Plain>
+            <b>
+              {z.hour % 12 || 12}:{String(z.minute).padStart(2, "0")}
+              <small>{z.hour < 12 ? "AM" : "PM"}</small>
+            </b>
             <span>
-              {Math.round(wx.temp)}° {labelOf(wx.code)}
+              {WEEKDAYS[z.weekday]}, {MONTHS[z.month - 1]} {z.day}
             </span>
-          )}
-        </Plain>
+            {wx && (
+              <span>
+                {Math.round(wx.temp)}° {labelOf(wx.code)}
+              </span>
+            )}
+          </Plain>
+        ) : (
+          <Loading />
+        )}
         {frames.map((f) => (
           <Frame key={f.key} title={f.id} src={f.url} style={{ zIndex: f === shown ? 2 : 0 }} />
         ))}
