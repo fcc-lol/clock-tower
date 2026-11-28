@@ -8,9 +8,13 @@ import { createHub } from "./lib/data.js";
 // Titles and descriptions come from the modules themselves. Each is loaded on
 // its own, so one that cannot be loaded costs only its own caption.
 const loaders = import.meta.glob(["./visuals/*.js", "!./visuals/_*.js"]);
+// The gallery leads with these, in the order the project page shows them
+// (leomancini.net/clock-tower-2); the rest follow alphabetically.
+const FEATURED = ["prevailing", "poured-hours", "wind-tunnel", "flip-dots", "overprint", "suminagashi", "feels-like", "murmuration", "tall-grass", "wash-day", "rubber-hours", "last-brick"];
+const rank = (id) => (FEATURED.includes(id) ? FEATURED.indexOf(id) : FEATURED.length);
 const pieces = Object.keys(loaders)
   .map((path) => ({ id: path.slice(path.lastIndexOf("/") + 1, -3), path, title: null, description: null, caption: null }))
-  .sort((a, b) => a.id.localeCompare(b.id));
+  .sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
 const caption = (p) => {
   if (!p.caption) return;
   p.caption.title.textContent = p.title || p.id;
