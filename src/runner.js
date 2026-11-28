@@ -189,6 +189,23 @@ viz.stats = () => {
   };
 };
 
+// Decides which animation frames to draw for a target rate. Frames are due on a
+// fixed schedule (start + k * interval), not `interval` after the last one drawn:
+// measured from the last frame, a rate that does not divide the screen's refresh
+// rounds down (24 fps on a 60 Hz screen could only land on every third refresh,
+// 20 fps), and every late frame pushed all the rest later. On the schedule, 24 on
+// 60 Hz alternates two and three refreshes and averages 24. After a long stall
+// the schedule restarts from now instead of rushing to catch up.
+function pacer(interval, start) {
+  let due = start + interval;
+  return (ts) => {
+    if (ts < due - 3) return false;
+    due += interval;
+    if (ts - due > interval) due = ts + interval;
+    return true;
+  };
+}
+
 // Runs the piece in real time for a few seconds and reports the frame rate it
 // held: the test for everything frame() does not time (layout, paint, shaders).
 viz.realtime = (seconds = 3) =>
@@ -197,11 +214,12 @@ viz.realtime = (seconds = 3) =>
     const start = performance.now();
     let last = start;
     let frames = 0;
+    const due = pacer(interval, start);
     const tick = (ts) => {
       if (failed || ts - start >= seconds * 1000) return resolve({ fps: +((frames * 1000) / Math.max(1, ts - start)).toFixed(1), target: viz.target });
       requestAnimationFrame(tick);
+      if (!due(ts)) return;
       const elapsed = ts - last;
-      if (elapsed < interval - 3) return;
       last = ts;
       safeStep(Math.min(0.1, elapsed / 1000));
       frames++;
@@ -220,10 +238,11 @@ function run(fps) {
   let slowWindows = 0;
   if (judging) judgeFrom = last;
   looping = true;
+  const due = pacer(interval, last);
   const loop = (ts) => {
     raf = requestAnimationFrame(loop);
+    if (!due(ts)) return;
     const elapsed = ts - last;
-    if (elapsed < interval - 3) return;
     last = ts;
     if (pending.quality || pending.screenScale) {
       __kit.configure(pending);
