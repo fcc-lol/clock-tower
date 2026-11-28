@@ -17,7 +17,9 @@ const [cmd = "status", arg, extra] = process.argv.slice(2);
 const ids = () => readdirSync(VISUALS).filter((f) => f.endsWith(".js") && f !== "_example.js").map((f) => f.slice(0, -3));
 const targets = async () => (await fetch("http://127.0.0.1:9222/json/list")).json();
 async function navigate(url) {
-  const page = (await targets()).find((t) => t.type === "page" && t.url.includes(":3118"));
+  // The kiosk tab, even when it is showing something else (a blank page, an error page).
+  const pages = (await targets()).filter((t) => t.type === "page");
+  const page = pages.find((t) => t.url.includes(":3118")) ?? pages[0];
   if (!page) throw new Error("kiosk page not found (is Chromium running? try ~/bin/kiosk-restart)");
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = bad; });
