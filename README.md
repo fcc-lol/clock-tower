@@ -157,6 +157,8 @@ node scripts/shoot.js --list
 
 It writes to `shots/` and prints a report (what the readouts should say, frame cost, brightness, errors). It needs Playwright (`npm i -D playwright && npx playwright install chromium`).
 
+To render the whole library for a portfolio or a project page, `scripts/render-set.mjs` makes a 2160x3840 still and an 8-second video of every piece in three weather and time-of-day combos, and `scripts/render-v1.mjs` records the original 1.0 display (time and weather over a background video). How to run each is at the top of the file.
+
 Two more, for what happens while a piece is on screen (both need `npm run dev` running):
 
 ```sh
