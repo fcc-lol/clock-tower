@@ -93,6 +93,8 @@ The last three flags are optional: they let the kiosk be switched from the comma
 
 - Disable screen blanking: `sudo raspi-config` → Display Options → Screen Blanking → No.
 - If the panel is physically mounted portrait, rotate the display in Screen Configuration (or `raspi-config`) so the OS reports a portrait resolution — the app scales to fit and letterboxes on landscape screens.
+- On a 4K panel, run the output at 2560x1440, not 3840x2160. The compositor draws (and, on a portrait-mounted panel, rotates) every frame at the output resolution, and at 4K that alone held most pieces to 15–20 fps on a Raspberry Pi 5; at 1440p nearly all reach their frame rate, and at 1080p (the stage's own 1080x1920) all of them do. On labwc set it in `~/.config/kanshi/config`, e.g. `output HDMI-A-2 enable scale 1.000000 mode 2560x1440@59.951 position 0,0 transform 270`.
+- Give a Pi 5 a fan (the Active Cooler). Without one it sits at about 85 °C and holds its CPU near 1.5 GHz instead of 2.4.
 
 ## Updating a device
 
